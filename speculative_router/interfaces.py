@@ -1,4 +1,4 @@
-from typing import Protocol, List, Tuple, runtime_checkable
+from typing import Protocol, List, Tuple, Optional, runtime_checkable
 import numpy as np
 
 from .types import SpeculativeDraft, VerificationResult, RouterConfig

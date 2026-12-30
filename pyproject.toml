@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "speculative-token-router"
+version = "0.1.0"
+description = "Low-latency speculative token router and KV-cache bounded verification engine for high-throughput LLM inference runtimes"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Ananthapadmanabhan DS", email = "padmanabhan086@gmail.com"}
+]
+keywords = [
+    "llm-inference",
+    "speculative-decoding",
+    "kv-cache",
+    "vllm",
+    "token-routing",
+    "low-latency",
+    "inference-engine"
+]
+dependencies = [
+    "numpy>=1.24.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

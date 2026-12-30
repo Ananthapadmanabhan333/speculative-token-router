@@ -1,0 +1,79 @@
+[
+  {
+    "mode": "autoregressive",
+    "configured_k": 0,
+    "total_tokens": 1600,
+    "total_latency_ms": 19200.0,
+    "target_forward_passes": 1600,
+    "tokens_per_step": 1.0,
+    "acceptance_rate": 0.0,
+    "tokens_per_sec": 83.33,
+    "speedup": 1.0
+  },
+  {
+    "mode": "fixed_speculative",
+    "configured_k": 1,
+    "total_tokens": 1629,
+    "total_latency_ms": 12388.27,
+    "target_forward_passes": 910,
+    "tokens_per_step": 1.79,
+    "acceptance_rate": 1.0,
+    "tokens_per_sec": 131.5,
+    "speedup": 1.58
+  },
+  {
+    "mode": "fixed_speculative",
+    "configured_k": 2,
+    "total_tokens": 1646,
+    "total_latency_ms": 11841.4,
+    "target_forward_passes": 778,
+    "tokens_per_step": 2.116,
+    "acceptance_rate": 0.7789,
+    "tokens_per_sec": 139.0,
+    "speedup": 1.67
+  },
+  {
+    "mode": "fixed_speculative",
+    "configured_k": 4,
+    "total_tokens": 1656,
+    "total_latency_ms": 12682.36,
+    "target_forward_passes": 688,
+    "tokens_per_step": 2.407,
+    "acceptance_rate": 0.5425,
+    "tokens_per_sec": 130.58,
+    "speedup": 1.57
+  },
+  {
+    "mode": "fixed_speculative",
+    "configured_k": 6,
+    "total_tokens": 1668,
+    "total_latency_ms": 14264.03,
+    "target_forward_passes": 659,
+    "tokens_per_step": 2.531,
+    "acceptance_rate": 0.4074,
+    "tokens_per_sec": 116.94,
+    "speedup": 1.4
+  },
+  {
+    "mode": "fixed_speculative",
+    "configured_k": 8,
+    "total_tokens": 1664,
+    "total_latency_ms": 17175.31,
+    "target_forward_passes": 691,
+    "tokens_per_step": 2.408,
+    "acceptance_rate": 0.2997,
+    "tokens_per_sec": 96.88,
+    "speedup": 1.16
+  },
+  {
+    "mode": "dynamic_adaptive",
+    "configured_k": 8,
+    "total_tokens": 1660,
+    "total_latency_ms": 12613.88,
+    "target_forward_passes": 726,
+    "tokens_per_step": 2.287,
+    "acceptance_rate": 0.5705,
+    "tokens_per_sec": 131.6,
+    "speedup": 1.58
+  }
+]

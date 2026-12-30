@@ -11,6 +11,9 @@ from .types import (
     RouterConfig,
 )
 from .interfaces import DraftModelProtocol, TargetModelProtocol
+from .kv_manager import KVCacheBudgetManager
+from .simulator import SimulatedDraftModel, SimulatedTargetModel
+from .router import SpeculativeTokenRouter
 
 __version__ = "0.1.0"
 __all__ = [
@@ -21,4 +24,8 @@ __all__ = [
     "RouterConfig",
     "DraftModelProtocol",
     "TargetModelProtocol",
+    "KVCacheBudgetManager",
+    "SimulatedDraftModel",
+    "SimulatedTargetModel",
+    "SpeculativeTokenRouter",
 ]

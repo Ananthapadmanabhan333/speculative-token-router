@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speculative Token Router — Interactive Inference Explorer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --accent: #a855f7;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 2rem 1rem; line-height: 1.5; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 2.5rem; }
+    header h1 { font-size: 2.2rem; color: var(--primary); margin-bottom: 0.5rem; }
+    header p { color: var(--text-muted); font-size: 1.1rem; max-width: 750px; margin: 0 auto; }
+    .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(56, 189, 248, 0.15); color: var(--primary); border: 1px solid var(--primary); margin-bottom: 1rem; }
+    
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+    .card h2 { font-size: 1.25rem; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; }
+    
+    .control-group { margin-bottom: 1.2rem; }
+    .control-group label { display: block; font-size: 0.875rem; font-weight: 500; color: var(--text-muted); margin-bottom: 0.5rem; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .val-display { font-weight: 600; color: var(--primary); float: right; }
+    
+    button { background: var(--primary); color: #000; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; width: 100%; margin-top: 0.5rem; font-size: 1rem; }
+    button:hover { background: var(--primary-hover); }
+    
+    .stat-row { display: flex; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-val { font-weight: 700; color: #fff; }
+    
+    .token-stream { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; min-height: 80px; align-items: center; }
+    .token { padding: 0.4rem 0.75rem; border-radius: 6px; font-family: monospace; font-size: 0.85rem; font-weight: 600; }
+    .token.prompt { background: #334155; color: #94a3b8; }
+    .token.accepted { background: rgba(34, 197, 94, 0.2); color: var(--success); border: 1px solid var(--success); }
+    .token.rejected { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); text-decoration: line-through; }
+    .token.bonus { background: rgba(168, 85, 247, 0.2); color: var(--accent); border: 1px solid var(--accent); }
+    
+    .progress-bar-container { background: #0f172a; border-radius: 9999px; height: 12px; overflow: hidden; margin-top: 0.5rem; border: 1px solid var(--border); }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); width: 0%; transition: width 0.3s; }
+    
+    .log-box { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; font-family: monospace; font-size: 0.8rem; height: 140px; overflow-y: auto; color: #cbd5e1; }
+    .log-entry { margin-bottom: 0.3rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Inference Systems Demo</div>
+      <h1>Speculative Token Router</h1>
+      <p>Dynamic speculative decoding engine with adaptive draft window scaling and memory-bounded KV-cache budget management.</p>
+    </header>
+
+    <div class="grid">
+      <!-- Controls -->
+      <div class="card">
+        <h2>Inference Parameters</h2>
+        <div class="control-group">
+          <label>Target Model Latency (Base) <span class="val-display" id="targetLatVal">12 ms</span></label>
+          <input type="range" id="targetLat" min="6" max="30" value="12" oninput="updateControls()">
+        </div>
+        <div class="control-group">
+          <label>Draft Model Latency (per tok) <span class="val-display" id="draftLatVal">1.2 ms</span></label>
+          <input type="range" id="draftLat" min="0.5" max="3.0" step="0.1" value="1.2" oninput="updateControls()">
+        </div>
+        <div class="control-group">
+          <label>Draft-Target Agreement Ratio <span class="val-display" id="agreeVal">78%</span></label>
+          <input type="range" id="agreeProb" min="30" max="95" value="78" oninput="updateControls()">
+        </div>
+        <div class="control-group">
+          <label>Policy Mode</label>
+          <select id="policyMode" style="width: 100%; padding: 0.6rem; background: #0b1120; color: #fff; border: 1px solid var(--border); border-radius: 6px;">
+            <option value="adaptive">Dynamic Adaptive Window (EMA 1-8)</option>
+            <option value="fixed4">Fixed Speculative (K=4)</option>
+            <option value="autoregressive">Standard Autoregressive (K=0)</option>
+          </select>
+        </div>
+        <button onclick="runInferenceStep()">Run Speculative Verification Step</button>
+      </div>
+
+      <!-- Live Metrics -->
+      <div class="card">
+        <h2>Telemetry & Headroom</h2>
+        <div class="stat-row">
+          <span>Current Draft Length (K)</span>
+          <span class="stat-val" id="dispK" style="color: var(--primary);">4 tokens</span>
+        </div>
+        <div class="stat-row">
+          <span>EMA Acceptance Rate</span>
+          <span class="stat-val" id="dispAcceptance">75.0%</span>
+        </div>
+        <div class="stat-row">
+          <span>Step Throughput</span>
+          <span class="stat-val" id="dispThroughput">132 tok/s</span>
+        </div>
+        <div class="stat-row">
+          <span>Effective Speedup vs AR</span>
+          <span class="stat-val" id="dispSpeedup" style="color: var(--success);">1.58x</span>
+        </div>
+        <div style="margin-top: 1rem;">
+          <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.3rem;">KV-Cache Memory Footprint</div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" id="kvBar" style="width: 32%;"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">
+            <span id="kvAllocated">20.5 MB allocated</span>
+            <span>64.0 MB capacity</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Token Stream Visualizer -->
+    <div class="card" style="margin-bottom: 2rem;">
+      <h2>Speculative Token Verification Tree <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">🟢 Accepted  🔴 Rejected  🟣 Bonus Sample</span></h2>
+      <div class="token-stream" id="tokenStream">
+        <span class="token prompt">Prompt:</span>
+        <span class="token prompt">The</span>
+        <span class="token prompt">quantum</span>
+        <span class="token prompt">inference</span>
+        <span class="token prompt">engine</span>
+      </div>
+    </div>
+
+    <!-- Execution Trace Log -->
+    <div class="card">
+      <h2>Execution Trace</h2>
+      <div class="log-box" id="logBox">
+        <div class="log-entry">[0.000s] Speculative Token Router initialized with adaptive draft scaling.</div>
+        <div class="log-entry">[0.012s] Memory manager confirmed 64MB KV pool available. Ready.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let emaAcceptance = 0.75;
+    let currentK = 4;
+    let kvBytes = 20.5;
+    let stepCount = 0;
+
+    const sampleVocab = ["demonstrates", "remarkable", "latency", "speedups", "under", "high", "concurrency", "distributed", "serving", "architectures", "while", "strictly", "preserving", "mathematical", "distributional", "parity"];
+
+    function updateControls() {
+      document.getElementById('targetLatVal').textContent = document.getElementById('targetLat').value + " ms";
+      document.getElementById('draftLatVal').textContent = document.getElementById('draftLat').value + " ms";
+      document.getElementById('agreeVal').textContent = document.getElementById('agreeProb').value + "%";
+    }
+
+    function runInferenceStep() {
+      stepCount++;
+      const targetBase = parseFloat(document.getElementById('targetLat').value);
+      const draftLat = parseFloat(document.getElementById('draftLat').value);
+      const agreement = parseFloat(document.getElementById('agreeProb').value) / 100.0;
+      const mode = document.getElementById('policyMode').value;
+
+      let k = (mode === 'autoregressive') ? 0 : ((mode === 'fixed4') ? 4 : currentK);
+      let accepted = 0;
+      let stream = document.getElementById('tokenStream');
+      let log = document.getElementById('logBox');
+
+      if (mode === 'autoregressive') {
+        const word = sampleVocab[Math.floor(Math.random() * sampleVocab.length)];
+        const sp = document.createElement('span');
+        sp.className = 'token prompt';
+        sp.textContent = word;
+        stream.appendChild(sp);
+        
+        const latency = targetBase;
+        document.getElementById('dispK').textContent = "0 (AR)";
+        document.getElementById('dispThroughput').textContent = (1000 / latency).toFixed(1) + " tok/s";
+        document.getElementById('dispSpeedup').textContent = "1.00x";
+        
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.textContent = `[Step ${stepCount}] AR decode: 1 token generated in ${latency.toFixed(1)}ms.`;
+        log.appendChild(entry);
+        log.scrollTop = log.scrollHeight;
+        return;
+      }
+
+      // Speculative decoding step
+      let stepAccepted = [];
+      let stepRejected = [];
+      let streakBroken = false;
+
+      for (let i = 0; i < k; i++) {
+        const isMatch = (Math.random() < agreement);
+        const tok = sampleVocab[Math.floor(Math.random() * sampleVocab.length)];
+        if (isMatch && !streakBroken) {
+          stepAccepted.push(tok);
+          accepted++;
+        } else {
+          streakBroken = true;
+          stepRejected.push(tok);
+        }
+      }
+
+      // Bonus token
+      const bonus = sampleVocab[Math.floor(Math.random() * sampleVocab.length)];
+
+      // Render tokens
+      stepAccepted.forEach(tok => {
+        const sp = document.createElement('span');
+        sp.className = 'token accepted';
+        sp.textContent = tok;
+        stream.appendChild(sp);
+      });
+      stepRejected.forEach(tok => {
+        const sp = document.createElement('span');
+        sp.className = 'token rejected';
+        sp.textContent = tok;
+        stream.appendChild(sp);
+      });
+      const bonusSp = document.createElement('span');
+      bonusSp.className = 'token bonus';
+      bonusSp.textContent = bonus + "*";
+      stream.appendChild(bonusSp);
+
+      const totalProduced = accepted + 1;
+      const stepLatency = (k * draftLat) + targetBase + (k * 0.4);
+      const baselineTime = totalProduced * targetBase;
+      const speedup = (baselineTime / stepLatency).toFixed(2);
+      const throughput = ((totalProduced / stepLatency) * 1000).toFixed(1);
+
+      // Adaptive update
+      const stepAcceptanceRate = accepted / Math.max(1, k);
+      emaAcceptance = 0.8 * emaAcceptance + 0.2 * stepAcceptanceRate;
+      if (mode === 'adaptive') {
+        if (emaAcceptance > 0.8 && currentK < 8) currentK++;
+        else if (emaAcceptance < 0.5 && currentK > 1) currentK--;
+      }
+
+      kvBytes = Math.min(64.0, kvBytes + (totalProduced * 0.25));
+      document.getElementById('kvBar').style.width = ((kvBytes / 64.0) * 100) + "%";
+      document.getElementById('kvAllocated').textContent = kvBytes.toFixed(1) + " MB allocated";
+
+      document.getElementById('dispK').textContent = currentK + " tokens";
+      document.getElementById('dispAcceptance').textContent = (emaAcceptance * 100).toFixed(1) + "%";
+      document.getElementById('dispThroughput').textContent = throughput + " tok/s";
+      document.getElementById('dispSpeedup').textContent = speedup + "x";
+
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.textContent = `[Step ${stepCount}] Drafted ${k} tokens | Verified: ${accepted} accepted + 1 bonus in ${stepLatency.toFixed(1)}ms (${speedup}x speedup)`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    }
+  </script>
+</body>
+</html>

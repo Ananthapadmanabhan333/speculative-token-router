@@ -17,12 +17,12 @@ This empirical benchmark evaluates the inference throughput (tokens/second), acc
 | Mode | Draft Length (K) | Acceptance Rate | Target Passes | Tokens / Step | Throughput (tok/s) | Speedup vs AR |
 |:-----|:----------------:|:---------------:|:-------------:|:-------------:|:------------------:|:-------------:|
 | `autoregressive` | N/A (AR) | N/A | 1600 | 1.00 | **83.33** | **1.0x** |
-| `fixed_speculative` | 1 | 100.0% | 910 | 1.79 | **131.5** | **1.58x** |
-| `fixed_speculative` | 2 | 77.9% | 778 | 2.12 | **139.0** | **1.67x** |
-| `fixed_speculative` | 4 | 54.2% | 688 | 2.41 | **130.58** | **1.57x** |
-| `fixed_speculative` | 6 | 40.7% | 659 | 2.53 | **116.94** | **1.4x** |
-| `fixed_speculative` | 8 | 30.0% | 691 | 2.41 | **96.88** | **1.16x** |
-| `dynamic_adaptive` | Dynamic (1-8) | 57.0% | 726 | 2.29 | **131.6** | **1.58x** |
+| `fixed_speculative` | 1 | 79.0% | 910 | 1.79 | **131.44** | **1.58x** |
+| `fixed_speculative` | 2 | 67.2% | 778 | 2.12 | **138.92** | **1.67x** |
+| `fixed_speculative` | 4 | 48.7% | 688 | 2.41 | **130.58** | **1.57x** |
+| `fixed_speculative` | 6 | 37.3% | 659 | 2.53 | **116.95** | **1.4x** |
+| `fixed_speculative` | 8 | 27.2% | 691 | 2.41 | **96.91** | **1.16x** |
+| `dynamic_adaptive` | Dynamic (1-8) | 57.1% | 763 | 2.16 | **134.55** | **1.61x** |
 
 ## Key Findings & Takeaways
 1. **Dynamic Adaptive Advantage**: Dynamic adaptive routing achieves a significant speedup over standard autoregressive decoding by adapting $K$ based on exponential moving average acceptance rates. When agreement is high, it scales draft windows up to 8 tokens per verification; when agreement drops, it contracts $K$ down to 1-2 to prevent speculative latency overhead.

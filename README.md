@@ -66,12 +66,12 @@ Measured across 50 concurrent sequence requests (~1,600 tokens generated):
 | Routing Policy / Mode | Draft Length ($K$) | Acceptance Rate | Target Passes | Tokens / Step | Throughput | Speedup vs AR |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|
 | `autoregressive` | N/A (AR) | N/A | 1,600 | 1.00 | **83.33 tok/s** | **1.00x** |
-| `fixed_speculative` | 1 | 100.0% | 910 | 1.79 | **131.50 tok/s** | **1.58x** |
-| `fixed_speculative` | 2 | 77.9% | 778 | 2.12 | **139.00 tok/s** | **1.67x** |
-| `fixed_speculative` | 4 | 54.2% | 688 | 2.41 | **130.58 tok/s** | **1.57x** |
-| `fixed_speculative` | 6 | 40.7% | 659 | 2.53 | **116.94 tok/s** | **1.40x** |
-| `fixed_speculative` | 8 | 30.0% | 691 | 2.41 | **96.88 tok/s** | **1.16x** |
-| **`dynamic_adaptive`** | **Dynamic (1-8)** | **57.0%** | **726** | **2.29** | **131.60 tok/s** | **1.58x** |
+| `fixed_speculative` | 1 | 79.0% | 910 | 1.79 | **131.44 tok/s** | **1.58x** |
+| `fixed_speculative` | 2 | 67.2% | 778 | 2.12 | **138.92 tok/s** | **1.67x** |
+| `fixed_speculative` | 4 | 48.7% | 688 | 2.41 | **130.58 tok/s** | **1.57x** |
+| `fixed_speculative` | 6 | 37.3% | 659 | 2.53 | **116.95 tok/s** | **1.40x** |
+| `fixed_speculative` | 8 | 27.2% | 691 | 2.41 | **96.91 tok/s** | **1.16x** |
+| **`dynamic_adaptive`** | **Dynamic (1-8)** | **57.1%** | **763** | **2.16** | **134.55 tok/s** | **1.61x** |
 
 ---
 
@@ -82,13 +82,35 @@ Measured across 50 concurrent sequence requests (~1,600 tokens generated):
 ```bash
 git clone https://github.com/Ananthapadmanabhan333/speculative-token-router.git
 cd speculative-token-router
-pip install -e .
+pip install -e ".[dev]"
+```
+
+### Python API Usage
+
+```python
+from speculative_router import (
+    RouterConfig,
+    RoutingPolicy,
+    SimulatedDraftModel,
+    SimulatedTargetModel,
+    SpeculativeTokenRouter,
+)
+
+draft = SimulatedDraftModel(vocab_size=10000, per_token_latency_ms=1.2, random_seed=42)
+target = SimulatedTargetModel(vocab_size=10000, base_acceptance_prob=0.78, random_seed=123)
+config = RouterConfig(default_draft_length=4, max_draft_length=8, policy=RoutingPolicy.KV_BUDGET_AWARE)
+
+router = SpeculativeTokenRouter(draft, target, config)
+tokens, steps = router.route_sequence("req_001", prefix_tokens=[10, 20, 30], max_new_tokens=32)
+
+print(f"Generated {len(tokens)} tokens in {len(steps)} target passes")
+print("Metrics:", router.get_metrics())
 ```
 
 ### Running Tests
 
 ```bash
-pytest tests -v
+pytest tests -v --cov=speculative_router --cov-report=term-missing
 ```
 
 ### Reproducing Benchmarks

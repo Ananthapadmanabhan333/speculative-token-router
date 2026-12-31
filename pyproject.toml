@@ -25,12 +25,25 @@ dependencies = [
     "numpy>=1.24.0"
 ]
 
+[project.urls]
+Homepage = "https://github.com/Ananthapadmanabhan333/speculative-token-router"
+Documentation = "https://github.com/Ananthapadmanabhan333/speculative-token-router#readme"
+Repository = "https://github.com/Ananthapadmanabhan333/speculative-token-router.git"
+"Bug Tracker" = "https://github.com/Ananthapadmanabhan333/speculative-token-router/issues"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0"
 ]
 
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["speculative_router*"]
+exclude = ["tests*", "web*", "benchmarks*", "docs*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+addopts = "-v --strict-markers"
+pythonpath = ["."]

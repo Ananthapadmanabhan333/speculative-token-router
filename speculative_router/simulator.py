@@ -18,18 +18,26 @@ class SimulatedDraftModel(DraftModelProtocol):
         per_token_latency_ms: float = 1.2,
         random_seed: int = 42
     ):
+        if vocab_size <= 0:
+            raise ValueError(f"vocab_size must be positive, got {vocab_size}")
+        if not (0.0 <= alignment_quality <= 1.0):
+            raise ValueError(f"alignment_quality must be in [0.0, 1.0], got {alignment_quality}")
+        if per_token_latency_ms < 0.0:
+            raise ValueError(f"per_token_latency_ms must be non-negative, got {per_token_latency_ms}")
         self.vocab_size = vocab_size
         self.alignment_quality = alignment_quality
         self.per_token_latency_ms = per_token_latency_ms
         self.rng = np.random.RandomState(random_seed)
 
     def draft(self, prefix_tokens: List[int], k: int) -> SpeculativeDraft:
+        if k < 1:
+            raise ValueError(f"Draft length k must be >= 1, got {k}")
         start_time = time.perf_counter()
         
         # Propose K candidate tokens
         draft_tokens = []
         logprobs = []
-        for i in range(k):
+        for _ in range(k):
             # Model token generation
             token_id = int(self.rng.choice(self.vocab_size))
             logprob = float(-self.rng.exponential(1.5))
@@ -60,6 +68,14 @@ class SimulatedTargetModel(TargetModelProtocol):
         base_acceptance_prob: float = 0.78,
         random_seed: int = 101
     ):
+        if vocab_size <= 0:
+            raise ValueError(f"vocab_size must be positive, got {vocab_size}")
+        if base_verification_latency_ms < 0.0:
+            raise ValueError(f"base_verification_latency_ms must be non-negative, got {base_verification_latency_ms}")
+        if per_token_verification_ms < 0.0:
+            raise ValueError(f"per_token_verification_ms must be non-negative, got {per_token_verification_ms}")
+        if not (0.0 <= base_acceptance_prob <= 1.0):
+            raise ValueError(f"base_acceptance_prob must be in [0.0, 1.0], got {base_acceptance_prob}")
         self.vocab_size = vocab_size
         self.base_latency_ms = base_verification_latency_ms
         self.per_token_ms = per_token_verification_ms
@@ -76,8 +92,12 @@ class SimulatedTargetModel(TargetModelProtocol):
         
         # Parallel target verification
         for idx, token in enumerate(draft.tokens):
-            # Acceptance probability degrades slightly as depth increases
-            depth_factor = max(0.4, self.base_acceptance_prob - (idx * 0.05))
+            # Acceptance probability degrades slightly as depth increases,
+            # while respecting strict 0.0 / 1.0 edge probabilities cleanly.
+            if self.base_acceptance_prob == 0.0:
+                depth_factor = 0.0
+            else:
+                depth_factor = max(min(0.4, self.base_acceptance_prob), self.base_acceptance_prob - (idx * 0.05))
             if self.rng.uniform(0, 1) < depth_factor:
                 accepted.append(token)
             else:
